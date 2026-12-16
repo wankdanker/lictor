@@ -74,19 +74,8 @@ pub fn build() -> Cli {
     cli.opt("LICTOR_LOG_FORMAT", "log-format", "", "text", "Log format").rule("choice:text,json").group("Global");
     cli.config("config", "");
 
-    cli.opt("LICTOR_NATS_URL", "nats-url", "", "nats://127.0.0.1:4222", "NATS server URL(s), comma-separated").group("NATS");
-    cli.opt("LICTOR_NATS_CREDS", "nats-creds", "", "optional", "NATS credentials (.creds) file").rule("file:readable").group("NATS");
-    cli.opt("LICTOR_NATS_NKEY", "nats-nkey", "", "optional", "File holding an NKey seed").rule("file:readable").group("NATS");
-    cli.opt("LICTOR_NATS_USER", "nats-user", "", "optional", "NATS user name").group("NATS");
-    cli.opt("LICTOR_NATS_PASSWORD", "nats-password", "", "optional", "NATS password").rule("secret").group("NATS");
-    cli.opt("LICTOR_NATS_TOKEN", "nats-token", "", "optional", "NATS token").rule("secret").group("NATS");
-    cli.opt("LICTOR_NATS_TLS_CA", "nats-tls-ca", "", "optional", "CA certificate (PEM) for the NATS server").rule("file:readable").group("NATS");
-    cli.opt("LICTOR_NATS_TLS_CERT", "nats-tls-cert", "", "optional", "Client certificate (PEM) for mutual TLS").rule("file:readable").group("NATS");
-    cli.opt("LICTOR_NATS_TLS_KEY", "nats-tls-key", "", "optional", "Client key (PEM) for mutual TLS").rule("file:readable").group("NATS");
-    cli.opt("LICTOR_NATS_TLS_REQUIRED", "nats-tls-required", "", "flag", "Require TLS to NATS").group("NATS");
+    lictor_store_nats::cli::register(&mut cli, "LICTOR");
     cli.opt("LICTOR_BUCKET_PREFIX", "bucket-prefix", "", "LICTOR", "Prefix of the JetStream KV bucket names").group("NATS");
-    cli.requires("nats-tls-cert", &["nats-tls-key"]);
-    cli.requires("nats-tls-key", &["nats-tls-cert"]);
 
     // -- agent ---------------------------------------------------------------
     let agent = cli.command("agent", "Run the agent (the long-running process on every host)");

@@ -367,5 +367,8 @@ impl Bucket for NatsBucket {
     }
 }
 
+#[cfg(feature = "clyops")]
+pub mod cli;
+
 #[cfg(feature = "testing")]
 pub mod testing;
