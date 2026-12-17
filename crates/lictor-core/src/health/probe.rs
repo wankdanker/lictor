@@ -50,6 +50,10 @@ fn client(skip_verify: bool) -> &'static reqwest::Client {
             .user_agent(concat!("lictor-health-check/", env!("CARGO_PKG_VERSION")))
             .tls_danger_accept_invalid_certs(skip_verify)
             .redirect(reqwest::redirect::Policy::limited(5))
+            // A new connection for every check: servers close idle keep-alive connections
+            // (llama.cpp's after a few seconds), and a check sent on one fails as if the
+            // service were down. A fresh connection is also what a probe should test.
+            .pool_max_idle_per_host(0)
             .build()
             .expect("HTTP client")
     })
@@ -175,5 +179,32 @@ mod tests {
         assert!(s.len() < MAX_OUTPUT + 20);
         assert!(s.ends_with("...(truncated)"));
         assert_eq!(truncate("short".into()), "short");
+    }
+
+    /// A server that closes each connection a moment after answering, as servers do with
+    /// idle keep-alive connections: every check must still pass.
+    #[tokio::test]
+    async fn http_survives_servers_closing_idle_connections() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/health", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            loop {
+                let (mut sock, _) = listener.accept().await.unwrap();
+                tokio::spawn(async move {
+                    let mut buf = [0u8; 1024];
+                    let _ = sock.read(&mut buf).await;
+                    let _ = sock.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok").await;
+                    // Close while the client may still hold the connection as idle.
+                    tokio::time::sleep(Duration::from_millis(30)).await;
+                    let _ = sock.shutdown().await;
+                });
+            }
+        });
+        for i in 0..20 {
+            let o = http(&url, "GET", &BTreeMap::new(), false, Duration::from_secs(2)).await;
+            assert_eq!(o.status, HealthStatus::Passing, "check {i}: {}", o.output);
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
     }
 }
