@@ -620,7 +620,7 @@ async fn gc_loop(inner: Weak<Inner>, retention: Duration) {
         }
         let Some(i) = inner.upgrade() else { return };
         let now = Instant::now();
-        let candidates = i.catalog.services_where(|r| !i.catalog.node_alive(&r.namespace, &r.region, &r.node_id));
+        let candidates = i.catalog.orphaned_services();
         let current: HashSet<String> = candidates.iter().map(|(r, _)| r.key()).collect();
         orphaned.retain(|k, _| current.contains(k));
         for (record, rev) in candidates {
