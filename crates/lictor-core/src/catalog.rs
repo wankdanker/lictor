@@ -326,10 +326,21 @@ impl Catalog {
         st.services.slots.values().filter(|s| filter(&s.value)).map(|s| (s.value.clone(), s.revision)).collect()
     }
 
-    /// Whether the node of a service record is currently alive (any generation).
-    pub(crate) fn node_alive(&self, namespace: &str, region: &str, node: &str) -> bool {
+    /// Service records whose node is not alive (any generation), under one read of the
+    /// state. (Asking `node_alive` from inside a `services_where` filter would take the read
+    /// lock twice on one thread, which deadlocks once a writer queues between the two.)
+    pub(crate) fn orphaned_services(&self) -> Vec<(ServiceRecord, u64)> {
+        let now = Instant::now();
         let st = self.state.read().unwrap();
-        st.nodes.live(&keys::node(namespace, region, node), Instant::now()).is_some()
+        st.services
+            .slots
+            .values()
+            .filter(|s| {
+                let r = &s.value;
+                st.nodes.live(&keys::node(&r.namespace, &r.region, &r.node_id), now).is_none()
+            })
+            .map(|s| (s.value.clone(), s.revision))
+            .collect()
     }
 
     /// Instances matching `query`.
@@ -607,6 +618,22 @@ mod tests {
 
     fn q(name: &str) -> DiscoveryQuery {
         DiscoveryQuery::service(name)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn orphaned_services_are_those_whose_node_is_gone() {
+        let c = catalog();
+        let (a, b) = (svc("web", "web1", "n1", "g1"), svc("web", "web2", "n2", "g1"));
+        put(&c, Kind::Services, a.key(), &a, 1);
+        put(&c, Kind::Services, b.key(), &b, 2);
+        // Any generation of the node counts as alive.
+        put(&c, Kind::Nodes, node("n1", "g0").key(), &node("n1", "g0"), 1);
+        let ids = |c: &Catalog| c.orphaned_services().into_iter().map(|(r, _)| r.service_id).collect::<Vec<_>>();
+        assert_eq!(ids(&c), ["web2"]);
+        tokio::time::advance(TTL + Duration::from_secs(1)).await;
+        let mut all = ids(&c);
+        all.sort();
+        assert_eq!(all, ["web1", "web2"], "n1's lease expired");
     }
 
     #[tokio::test(start_paused = true)]

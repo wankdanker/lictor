@@ -19,7 +19,7 @@ path = "src/main.rs"
 [dependencies]
 lictor-types.workspace = true
 lictor-store.workspace = true
-lictor-store-nats.workspace = true
+lictor-store-nats = { workspace = true, features = ["clyops"] }
 lictor-core.workspace = true
 clyops.workspace = true
 async-trait.workspace = true

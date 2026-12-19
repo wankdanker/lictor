@@ -955,6 +955,7 @@ dependencies = [
  "async-nats",
  "async-trait",
  "bytes",
+ "clyops",
  "futures",
  "lictor-store",
  "tempfile",

@@ -66,21 +66,7 @@ pub fn duration(v: &Values, var: &str, what: &str) -> Result<Option<std::time::D
 }
 
 pub fn nats_options(v: &Values) -> NatsOptions {
-    NatsOptions {
-        servers: v.str("LICTOR_NATS_URL").split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
-        name: Some(format!("lictor {}", crate::sys::hostname())),
-        credentials_file: opt(v, "LICTOR_NATS_CREDS").map(Into::into),
-        nkey_file: opt(v, "LICTOR_NATS_NKEY").map(Into::into),
-        user: opt(v, "LICTOR_NATS_USER"),
-        password: opt(v, "LICTOR_NATS_PASSWORD"),
-        token: opt(v, "LICTOR_NATS_TOKEN"),
-        tls_ca: opt(v, "LICTOR_NATS_TLS_CA").map(Into::into),
-        tls_cert: opt(v, "LICTOR_NATS_TLS_CERT").map(Into::into),
-        tls_key: opt(v, "LICTOR_NATS_TLS_KEY").map(Into::into),
-        require_tls: v.bool("LICTOR_NATS_TLS_REQUIRED"),
-        connect_timeout: None,
-        retry_on_initial_connect: false,
-    }
+    lictor_store_nats::cli::options(v, "LICTOR", Some(format!("lictor {}", crate::sys::hostname())))
 }
 
 async fn registry(v: &Values) -> Result<Arc<dyn Registry>, CliError> {

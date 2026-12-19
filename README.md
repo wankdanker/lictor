@@ -152,6 +152,7 @@ to that node's current *generation*. Read [architecture.md](docs/architecture.md
 | [Web UI](docs/ui.md) | The management UI every agent serves at `/ui` |
 | [Architecture](docs/architecture.md) | Data model, leases, generations, consistency, failure handling |
 | [Storage backends](docs/backends.md) | The `Store` trait and how to replace NATS |
+| [Embedding](docs/embedding.md) | Running an agent or observer inside your own program, on its NATS connection |
 | [Development](docs/development.md) | Building, testing, CI and releasing |
 | [Roadmap](docs/roadmap.md) | What is done and what is next |
 | [Specification](docs/spec.md) | The original design document |

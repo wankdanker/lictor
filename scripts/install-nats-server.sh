@@ -24,7 +24,13 @@ mkdir -p "$dest"
 echo "downloading $url" >&2
 curl -fsSL --retry 3 -o "$dest/$name.$ext" "$url"
 if [ "$ext" = zip ]; then
-  unzip -q -o "$dest/$name.$ext" -d "$dest"
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q -o "$dest/$name.$ext" -d "$dest"
+  else
+    # Windows runner images no longer ship unzip; PowerShell's Expand-Archive does it.
+    powershell.exe -NoProfile -NonInteractive -Command \
+      "Expand-Archive -Force -LiteralPath '$(cygpath -w "$dest/$name.$ext")' -DestinationPath '$(cygpath -w "$dest")'"
+  fi
 else
   tar -xzf "$dest/$name.$ext" -C "$dest"
 fi
